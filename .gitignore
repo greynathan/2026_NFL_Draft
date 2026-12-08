@@ -1,0 +1,25 @@
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Claude Code local state
+.claude/settings.local.json
+.claude/*.lock
+
+# Reference PDFs: licensed PFF guides and scouting material, some over GitHub's 100 MB limit
+references/*
+!references/README.md
+
+# Run logs
+logs/
+
+# Licensed PFF data is ignored by data/raw/pff/.gitignore
