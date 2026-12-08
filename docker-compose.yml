@@ -1,0 +1,44 @@
+# NFL Draft Prospect Evaluation System
+#   docker compose up --build      → http://localhost:8050  (APP_PORT=8051 to change the host port)
+#
+# mongo   MongoDB 7 with a persistent volume
+# loader  one-shot: builds the collections from ./data (python -m nfl_draft.db.load)
+# app     Dash web UI, starts after the loader finishes successfully
+services:
+  mongo:
+    image: mongo:7.0
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  loader:
+    build: .
+    command: ["python", "-m", "nfl_draft.db.load"]
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build: .
+    command: ["python", "-m", "nfl_draft.app"]
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+    ports:
+      - "${APP_PORT:-8050}:8050"   # APP_PORT=8051 docker compose up  if 8050 is taken
+    depends_on:
+      loader:
+        condition: service_completed_successfully
+
+volumes:
+  mongo-data:

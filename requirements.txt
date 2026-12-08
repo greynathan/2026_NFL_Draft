@@ -1,0 +1,16 @@
+# Pipeline (versions the current outputs were produced with)
+pandas>=2.2
+numpy>=2.0
+scikit-learn>=1.6
+
+# MongoDB database + web UI
+pymongo>=4.8
+dash>=3.0
+dash-bootstrap-components>=2.0
+plotly>=5.24
+
+# Notebooks
+jupyter
+
+# Archived classification notebooks only (notebooks/archive/)
+xgboost>=3.0
