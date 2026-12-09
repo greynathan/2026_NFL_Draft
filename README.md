@@ -96,7 +96,7 @@ prospects ──pff_player_id──► player_seasons      (1 : many, season his
 
 ## Queries
 
-All 10 queries are in `nfl_draft/db/queries.py`. Every UI panel can show the exact query it ran ("View MongoDB query"). Run `python -m nfl_draft.db.demo` to execute each query and write its code and output to **[reports/query_demos.md](reports/query_demos.md)**.
+All 13 queries are in `nfl_draft/db/queries.py` (1–10 are the core set; 11–13 were added for the web UI). Every UI panel can show the exact query it ran ("View MongoDB query"). Run `python -m nfl_draft.db.demo` to execute each query and write its code and output to **[reports/query_demos.md](reports/query_demos.md)**.
 
 | # | Query | Type | MongoDB features |
 |---|---|---|---|
@@ -110,15 +110,19 @@ All 10 queries are in `nfl_draft/db/queries.py`. Every UI panel can show the exa
 | 8 | Player profile with season-by-season history | search / time-based | `$lookup` with a sub-pipeline sorted by season |
 | 9 | Model accuracy: predicted vs actual round | aggregation (join) | `$lookup`, `$unwind`, `$abs`, `$group` |
 | 10 | Schools ranked by early-round picks | aggregation / ranking | `$group`, `$addToSet`, `$sort`, `$limit` |
+| 11 | A player's percentile at his position (player page) | aggregation | one `$group` pass with `$cond`/`$isNumber` counts, `$project` math |
+| 12 | Closest athletic comps (player page) | aggregation / ranking | `$group` with `$avg`/`$stdDevSamp`, then `$addFields` z-score gaps, `$filter`, `$sqrt`, `$sort`, `$limit` |
+| 13 | Predicted vs actual round per player (Model Evaluation page) | aggregation | `$match` on class, position and drafted, `$project` of nested fields, `$sort` |
 
 ## Extension: web UI
 
-A Dash and Plotly app (`nfl_draft/app/`) with two pages. Every page reads MongoDB live and has a collapsed **MongoDB query** panel showing the exact `find` or `aggregate` it ran.
+A Dash and Plotly app (`nfl_draft/app/`) with three pages. Every page reads MongoDB live and has a collapsed **MongoDB query** panel showing the exact `find` or `aggregate` it ran.
 
 | Page | What you can do | MongoDB |
 |---|---|---|
 | **Big Board** (`/`) | Pick a draft class (2010–2026), filter by position, search by player or school. Ranked by the model's board rank (2024–2026) or by actual pick (older classes), with overall and position rank, combine measurables, RAS, projected round and the actual pick. Click a name to open the player. | `find` on `prospects` with a compound `{draft_year, pos_group}` index and a regex `$or` on name/school |
 | **Player** (`/player/<id>`) | Measurables strip with a percentile tier for each (vs every prospect at the position, 2010–2026); projected round, draft result vs projection, RAS; athletic percentile chart; final-season production tiles; PFF grades by season and a season stat table; the six closest athletic comps from drafted classes. | `find` for the prospect; `$group` percentile ranks (measurables and production); `find` on `player_seasons` for grades; `$lookup` (Q8) for the season table; two aggregations for comps |
+| **Model Evaluation** (`/model`) | Pick a position (or all) and see a scatter of predicted round (y) against actual draft round (x) for the 2024 and 2025 classes, with a perfect-prediction diagonal, the player count, mean absolute error and the share within one round. | `aggregate` on `prospects`: `$match` on class, position and drafted, `$project` of predicted and actual round |
 
 On the player page, every visualization has its own query panel, and a **Show MongoDB queries** switch opens them all at once for presenting. The percentile tiers (one `$group` pass of below/equal counts) and the athletic comps (a `$group` for mean and SD, then z-score distance, `$sort` and `$limit`) are computed inside MongoDB. The top bar has a type-ahead player search across all 5,779 prospects. The other query types (range, ranking, aggregation, model-accuracy join) are demonstrated with code and output in [reports/query_demos.md](reports/query_demos.md).
 

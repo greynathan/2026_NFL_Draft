@@ -14,6 +14,11 @@ pipeline that produced them, so the UI and the demo report can show the query.
  8  player_profile          prospect + season history ($lookup)     search / time-based
  9  model_accuracy          predicted vs actual round ($lookup)     aggregation (join)
 10  school_draft_capital    schools ranked by early-round picks     aggregation / ranking
+
+Queries added for the web UI
+11  percentile_ranks        a player's percentile at his position   aggregation ($group/$cond)
+12  athletic_comps          closest athletes by z-score distance    aggregation / ranking
+13  prediction_pairs        predicted vs actual round, per player   aggregation
 """
 import re
 from dataclasses import dataclass, field
@@ -217,15 +222,22 @@ def model_accuracy(years=(2024, 2025)):
                       "draft_results", pipeline)
 
 
-def prediction_pairs(years=(2024, 2025)):
-    """Per-player predicted vs actual rounds (for the accuracy scatter)."""
+def prediction_pairs(pos_group=None, years=(2024, 2025)):
+    """Model evaluation: each drafted prospect's predicted round next to the round they went in."""
+    match = {"draft_year": _year_filter(years), "prediction.predicted_round": {"$exists": True},
+             "draft.drafted": True}
+    if pos_group:
+        match["pos_group"] = pos_group
     pipeline = [
-        {"$match": {"draft_year": _year_filter(years), "prediction.predicted_round": {"$exists": True},
-                    "draft.drafted": True}},
-        {"$project": {"_id": 0, "name": 1, "pos_group": 1, "draft_year": 1,
-                      "predicted": "$prediction.predicted_round", "actual": "$draft.round"}},
+        {"$match": match},
+        {"$project": {"_id": 1, "name": 1, "school": 1, "pos_group": 1, "draft_year": 1,
+                      "predicted": "$prediction.predicted_round", "actual": "$draft.round",
+                      "pick": "$draft.pick"}},
+        {"$sort": {"pick": 1}},
     ]
-    return list(get_db().prospects.aggregate(pipeline))
+    label = pos_group or "all positions"
+    return _aggregate(13, f"Predicted vs actual round, {label}, {years[0]}–{years[1]}", "aggregation",
+                      "prospects", pipeline)
 
 
 # 10 ─ aggregation + ranking ───────────────────────────────────────────────────
@@ -294,13 +306,13 @@ def percentile_ranks(pos_group, values):
     project = {"_id": 0}
     for path, k in keys.items():
         project[k] = {
-            "n": f"${k}_n", "value": values[path],
+            "n": f"${k}_n", "value": {"$literal": values[path]},
             "pct": {"$cond": [{"$gt": [f"${k}_n", 0]},
                               {"$round": [{"$multiply": [100, {"$divide": [
                                   {"$add": [f"${k}_below", {"$multiply": [0.5, f"${k}_equal"]}]},
                                   f"${k}_n"]}]}, 1]}, None]}}
     pipeline = [{"$match": {"pos_group": pos_group}}, {"$group": group}, {"$project": project}]
-    result = _aggregate(0, f"Percentile ranks among {pos_group} prospects", "aggregation",
+    result = _aggregate(11, f"Percentile ranks among {pos_group} prospects", "aggregation",
                         "prospects", pipeline)
     row = result.rows[0] if result.rows else {}
     result.rows = {path: row.get(k, {}) for path, k in keys.items()}
@@ -327,7 +339,7 @@ def athletic_comps(prospect_id, pos_group, values, last_class=2025, n=6, min_sha
         {"$group": {"_id": None, **{f"avg_{p.rsplit('.', 1)[-1]}": {"$avg": f"${p}"} for p in values},
                     **{f"sd_{p.rsplit('.', 1)[-1]}": {"$stdDevSamp": f"${p}"} for p in values}}},
     ]
-    stats = _aggregate(0, f"Mean and SD of measurables, {pos_group}", "aggregation", "prospects", stats_pipeline)
+    stats = _aggregate(12, f"Mean and SD of measurables, {pos_group}", "aggregation", "prospects", stats_pipeline)
     s = stats.rows[0]
     gaps = []
     for path, v in values.items():
@@ -353,7 +365,7 @@ def athletic_comps(prospect_id, pos_group, values, last_class=2025, n=6, min_sha
         {"$project": {"name": 1, "school": 1, "draft_year": 1, "measurements": 1, "athletic": 1,
                       "draft": 1, "distance": {"$round": ["$distance", 3]}}},
     ]
-    comps = _aggregate(0, f"Athletic comps, {pos_group}", "aggregation / ranking", "prospects", pipeline)
+    comps = _aggregate(12, f"Athletic comps, {pos_group}", "aggregation / ranking", "prospects", pipeline)
     return stats, comps
 
 

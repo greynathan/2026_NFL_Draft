@@ -5,13 +5,14 @@
 Pages
     /                 Big Board   one class, filter by position and player/school
     /player/<id>      Player      measurables, athletic percentiles, production, career, comps
+    /model            Model       predicted vs actual draft round, by position
 
 Every page reads MongoDB through nfl_draft.db.queries and shows the query it ran.
 """
 import dash_bootstrap_components as dbc
 from dash import Dash, Input, Output, State, dcc, html, no_update
 
-from nfl_draft.app import board, player
+from nfl_draft.app import board, model, player
 from nfl_draft.db import queries as q
 
 app = Dash(__name__, title="NFL Draft · Prospect Board", suppress_callback_exceptions=True,
@@ -27,7 +28,8 @@ app.layout = html.Div([
         dcc.Link([html.Img(src="/assets/nfl-logo.svg", alt="NFL", className="brand-logo"),
                   html.Div([html.Div("NFL Draft", className="brand-eyebrow"),
                             html.Div("Prospect Board", className="brand-title")])], href="/", className="brand"),
-        html.Nav([dcc.Link("Big Board", href="/", className="nav-link-item active", id="nav-board")],
+        html.Nav([dcc.Link("Big Board", href="/", className="nav-link-item active", id="nav-board"),
+                  dcc.Link("Model Evaluation", href="/model", className="nav-link-item", id="nav-model")],
                  className="page-nav"),
         html.Div(dcc.Dropdown(id="find-player", placeholder="Find a player…", searchable=True, clearable=True,
                               options=[]), className="find-player"),
@@ -40,12 +42,16 @@ app.layout = html.Div([
 ])
 
 
-@app.callback(Output("page", "children"), Output("nav-board", "className"), Input("url", "pathname"))
+@app.callback(Output("page", "children"), Output("nav-board", "className"), Output("nav-model", "className"),
+              Input("url", "pathname"))
 def route(path):
     path = path or "/"
+    on, off = "nav-link-item active", "nav-link-item"
     if path.startswith("/player/"):
-        return player.layout(path.split("/player/", 1)[1].strip("/")), "nav-link-item"
-    return board.layout(), "nav-link-item active"
+        return player.layout(path.split("/player/", 1)[1].strip("/")), off, off
+    if path.rstrip("/") == "/model":
+        return model.layout(), off, on
+    return board.layout(), on, off
 
 
 @app.callback(Output("db-badge", "children"), Input("url", "pathname"))

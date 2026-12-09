@@ -1,6 +1,6 @@
 # Presentation notes (10 minutes)
 
-**Before class:** run `docker compose up --build` and open http://localhost:8050 (use `APP_PORT=8051` if 8050 is busy). Keep `reports/query_demos.md` open in a second tab as a backup.
+**Before class:** start Docker Desktop, run `docker compose up --build` and open http://localhost:8050 (use `APP_PORT=8051` if 8050 is busy). Keep `reports/query_demos.md` open in a second tab as a backup.
 
 ## 1. Introduction (2 min)
 - The problem: draft evaluation data is scattered across combine sheets, PFF exports, RAS and my own model outputs. I wanted one place to search and compare prospects across positions and classes.
@@ -14,7 +14,8 @@
 4. **College career:** a `$lookup` from his prospect document into `player_seasons` returns 4 PFF seasons (Stanford to Texas Tech), and his pass-rush grade climbs to 93.8. The grade chart is a plain `find` on player_seasons with a projection of just the grade fields; the season table is the `$lookup`.
 5. **Athletic comps:** scored entirely in MongoDB: a `$group` gets the mean and SD of each test, then an aggregation computes z-score distances, sorts and limits to 6. Demeioun Robinson, Abdul Carter, Jared Verse and Will Anderson Jr. were all first-rounders.
 6. **Switch the class to 2024** and open a drafted player. The draft-result box turns green, gray or red depending on whether he went earlier than, on, or later than the projection.
-7. Finish in `reports/query_demos.md` to show the other query types: range, aggregation, and the model-accuracy `$lookup` (EDGE MAE 1.11 rounds, OT 1.82).
+7. **Model Evaluation** (top nav). Every drafted 2024–25 prospect: predicted round (y) against actual round (x), with the dashed perfect-prediction line. Switch **All → EDGE → QB**: one `aggregate` with `$match` on position and `$project` of the nested prediction and draft fields reruns each time (open the query panel). EDGE averages 1.11 rounds of error, QB 1.80.
+8. If time allows, flip to `reports/query_demos.md` for the range queries and the model-accuracy `$lookup` join.
 
 ## 3. Challenges and discoveries (2 min)
 - **Entity resolution:** PFF writes "NWESTERN" and "S JOSE ST". I reused my school normalizers and matched on name, season window and school, linking 3,606 of 4,135 prospects.

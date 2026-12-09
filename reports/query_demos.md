@@ -359,6 +359,7 @@ db.prospects.aggregate([
             "_id": 0,
             "season": 1,
             "team": 1,
+            "school": 1,
             "position": 1,
             "games": 1,
             "stats": 1
@@ -613,3 +614,960 @@ db.draft_results.aggregate([
 | 11 | 8 | Washington | 6 |
 | 10 | 2 | Oregon | 5 |
 | 9 | 1 | USC | 5 |
+
+---
+
+# Queries added for the web UI
+
+Numbers 11–12 run on the player page (example: David Bailey, EDGE, 2026); 13 runs on the Model Evaluation page.
+
+## 11. Percentile ranks among EDGE prospects
+**Type:** aggregation · **Collection:** `prospects` · **Rows returned:** 6
+
+```javascript
+db.prospects.aggregate([
+  {
+    "$match": {
+      "pos_group": "EDGE"
+    }
+  },
+  {
+    "$group": {
+      "_id": null,
+      "height_in_n": {
+        "$sum": {
+          "$cond": [
+            {
+              "$isNumber": "$measurements.height_in"
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "height_in_below": {
+        "$sum": {
+          "$cond": [
+            {
+              "$and": [
+                {
+                  "$isNumber": "$measurements.height_in"
+                },
+                {
+                  "$lt": [
+                    "$measurements.height_in",
+                    75.625
+                  ]
+                }
+              ]
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "height_in_equal": {
+        "$sum": {
+          "$cond": [
+            {
+              "$eq": [
+                "$measurements.height_in",
+                75.625
+              ]
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "weight_lb_n": {
+        "$sum": {
+          "$cond": [
+            {
+              "$isNumber": "$measurements.weight_lb"
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "weight_lb_below": {
+        "$sum": {
+          "$cond": [
+            {
+              "$and": [
+                {
+                  "$isNumber": "$measurements.weight_lb"
+                },
+                {
+                  "$lt": [
+                    "$measurements.weight_lb",
+                    251.0
+                  ]
+                }
+              ]
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "weight_lb_equal": {
+        "$sum": {
+          "$cond": [
+            {
+              "$eq": [
+                "$measurements.weight_lb",
+                251.0
+              ]
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "arm_in_n": {
+        "$sum": {
+          "$cond": [
+            {
+              "$isNumber": "$measurements.arm_in"
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "arm_in_below": {
+        "$sum": {
+          "$cond": [
+            {
+              "$and": [
+                {
+                  "$isNumber": "$measurements.arm_in"
+                },
+                {
+                  "$lt": [
+                    "$measurements.arm_in",
+                    33.75
+                  ]
+                }
+              ]
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "arm_in_equal": {
+        "$sum": {
+          "$cond": [
+            {
+              "$eq": [
+                "$measurements.arm_in",
+                33.75
+              ]
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "forty_n": {
+        "$sum": {
+          "$cond": [
+            {
+              "$isNumber": "$athletic.forty"
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "forty_below": {
+        "$sum": {
+          "$cond": [
+            {
+              "$and": [
+                {
+                  "$isNumber": "$athletic.forty"
+                },
+                {
+                  "$lt": [
+                    "$athletic.forty",
+                    4.5
+                  ]
+                }
+              ]
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "forty_equal": {
+        "$sum": {
+          "$cond": [
+            {
+              "$eq": [
+                "$athletic.forty",
+                4.5
+              ]
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "vertical_n": {
+        "$sum": {
+          "$cond": [
+            {
+              "$isNumber": "$athletic.vertical"
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "vertical_below": {
+        "$sum": {
+          "$cond": [
+            {
+              "$and": [
+                {
+                  "$isNumber": "$athletic.vertical"
+                },
+                {
+                  "$lt": [
+                    "$athletic.vertical",
+                    35.0
+                  ]
+                }
+              ]
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "vertical_equal": {
+        "$sum": {
+          "$cond": [
+            {
+              "$eq": [
+                "$athletic.vertical",
+                35.0
+              ]
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "broad_jump_n": {
+        "$sum": {
+          "$cond": [
+            {
+              "$isNumber": "$athletic.broad_jump"
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "broad_jump_below": {
+        "$sum": {
+          "$cond": [
+            {
+              "$and": [
+                {
+                  "$isNumber": "$athletic.broad_jump"
+                },
+                {
+                  "$lt": [
+                    "$athletic.broad_jump",
+                    129.0
+                  ]
+                }
+              ]
+            },
+            1,
+            0
+          ]
+        }
+      },
+      "broad_jump_equal": {
+        "$sum": {
+          "$cond": [
+            {
+              "$eq": [
+                "$athletic.broad_jump",
+                129.0
+              ]
+            },
+            1,
+            0
+          ]
+        }
+      }
+    }
+  },
+  {
+    "$project": {
+      "_id": 0,
+      "height_in": {
+        "n": "$height_in_n",
+        "value": {
+          "$literal": 75.625
+        },
+        "pct": {
+          "$cond": [
+            {
+              "$gt": [
+                "$height_in_n",
+                0
+              ]
+            },
+            {
+              "$round": [
+                {
+                  "$multiply": [
+                    100,
+                    {
+                      "$divide": [
+                        {
+                          "$add": [
+                            "$height_in_below",
+                            {
+                              "$multiply": [
+                                0.5,
+                                "$height_in_equal"
+                              ]
+                            }
+                          ]
+                        },
+                        "$height_in_n"
+                      ]
+                    }
+                  ]
+                },
+                1
+              ]
+            },
+            null
+          ]
+        }
+      },
+      "weight_lb": {
+        "n": "$weight_lb_n",
+        "value": {
+          "$literal": 251.0
+        },
+        "pct": {
+          "$cond": [
+            {
+              "$gt": [
+                "$weight_lb_n",
+                0
+              ]
+            },
+            {
+              "$round": [
+                {
+                  "$multiply": [
+                    100,
+                    {
+                      "$divide": [
+                        {
+                          "$add": [
+                            "$weight_lb_below",
+                            {
+                              "$multiply": [
+                                0.5,
+                                "$weight_lb_equal"
+                              ]
+                            }
+                          ]
+                        },
+                        "$weight_lb_n"
+                      ]
+                    }
+                  ]
+                },
+                1
+              ]
+            },
+            null
+          ]
+        }
+      },
+      "arm_in": {
+        "n": "$arm_in_n",
+        "value": {
+          "$literal": 33.75
+        },
+        "pct": {
+          "$cond": [
+            {
+              "$gt": [
+                "$arm_in_n",
+                0
+              ]
+            },
+            {
+              "$round": [
+                {
+                  "$multiply": [
+                    100,
+                    {
+                      "$divide": [
+                        {
+                          "$add": [
+                            "$arm_in_below",
+                            {
+                              "$multiply": [
+                                0.5,
+                                "$arm_in_equal"
+                              ]
+                            }
+                          ]
+                        },
+                        "$arm_in_n"
+                      ]
+                    }
+                  ]
+                },
+                1
+              ]
+            },
+            null
+          ]
+        }
+      },
+      "forty": {
+        "n": "$forty_n",
+        "value": {
+          "$literal": 4.5
+        },
+        "pct": {
+          "$cond": [
+            {
+              "$gt": [
+                "$forty_n",
+                0
+              ]
+            },
+            {
+              "$round": [
+                {
+                  "$multiply": [
+                    100,
+                    {
+                      "$divide": [
+                        {
+                          "$add": [
+                            "$forty_below",
+                            {
+                              "$multiply": [
+                                0.5,
+                                "$forty_equal"
+                              ]
+                            }
+                          ]
+                        },
+                        "$forty_n"
+                      ]
+                    }
+                  ]
+                },
+                1
+              ]
+            },
+            null
+          ]
+        }
+      },
+      "vertical": {
+        "n": "$vertical_n",
+        "value": {
+          "$literal": 35.0
+        },
+        "pct": {
+          "$cond": [
+            {
+              "$gt": [
+                "$vertical_n",
+                0
+              ]
+            },
+            {
+              "$round": [
+                {
+                  "$multiply": [
+                    100,
+                    {
+                      "$divide": [
+                        {
+                          "$add": [
+                            "$vertical_below",
+                            {
+                              "$multiply": [
+                                0.5,
+                                "$vertical_equal"
+                              ]
+                            }
+                          ]
+                        },
+                        "$vertical_n"
+                      ]
+                    }
+                  ]
+                },
+                1
+              ]
+            },
+            null
+          ]
+        }
+      },
+      "broad_jump": {
+        "n": "$broad_jump_n",
+        "value": {
+          "$literal": 129.0
+        },
+        "pct": {
+          "$cond": [
+            {
+              "$gt": [
+                "$broad_jump_n",
+                0
+              ]
+            },
+            {
+              "$round": [
+                {
+                  "$multiply": [
+                    100,
+                    {
+                      "$divide": [
+                        {
+                          "$add": [
+                            "$broad_jump_below",
+                            {
+                              "$multiply": [
+                                0.5,
+                                "$broad_jump_equal"
+                              ]
+                            }
+                          ]
+                        },
+                        "$broad_jump_n"
+                      ]
+                    }
+                  ]
+                },
+                1
+              ]
+            },
+            null
+          ]
+        }
+      }
+    }
+  }
+])
+```
+
+| field | n | value | pct |
+|---|---|---|---|
+| measurements.height_in | 423 | 75.62 | 45.00 |
+| measurements.weight_lb | 423 | 251.00 | 21.70 |
+| measurements.arm_in | 275 | 33.75 | 64.20 |
+| athletic.forty | 365 | 4.50 | 3.80 |
+| athletic.vertical | 319 | 35.00 | 69.40 |
+| athletic.broad_jump | 315 | 129.00 | 96.20 |
+
+## 12. Mean and SD of measurables, EDGE
+**Type:** aggregation · **Collection:** `prospects` · **Rows returned:** 1
+
+```javascript
+db.prospects.aggregate([
+  {
+    "$match": {
+      "pos_group": "EDGE"
+    }
+  },
+  {
+    "$group": {
+      "_id": null,
+      "avg_height_in": {
+        "$avg": "$measurements.height_in"
+      },
+      "avg_weight_lb": {
+        "$avg": "$measurements.weight_lb"
+      },
+      "avg_arm_in": {
+        "$avg": "$measurements.arm_in"
+      },
+      "avg_forty": {
+        "$avg": "$athletic.forty"
+      },
+      "avg_vertical": {
+        "$avg": "$athletic.vertical"
+      },
+      "avg_broad_jump": {
+        "$avg": "$athletic.broad_jump"
+      },
+      "sd_height_in": {
+        "$stdDevSamp": "$measurements.height_in"
+      },
+      "sd_weight_lb": {
+        "$stdDevSamp": "$measurements.weight_lb"
+      },
+      "sd_arm_in": {
+        "$stdDevSamp": "$measurements.arm_in"
+      },
+      "sd_forty": {
+        "$stdDevSamp": "$athletic.forty"
+      },
+      "sd_vertical": {
+        "$stdDevSamp": "$athletic.vertical"
+      },
+      "sd_broad_jump": {
+        "$stdDevSamp": "$athletic.broad_jump"
+      }
+    }
+  }
+])
+```
+
+| avg_height_in | avg_weight_lb | avg_arm_in | avg_forty | avg_vertical | avg_broad_jump | sd_height_in | sd_weight_lb | sd_arm_in | sd_forty | sd_vertical | sd_broad_jump |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 75.78 | 262.85 | 33.41 | 4.77 | 33.38 | 117.40 | 1.40 | 14.85 | 0.98 | 0.16 | 3.21 | 6.53 |
+
+## 12. Athletic comps, EDGE
+**Type:** aggregation / ranking · **Collection:** `prospects` · **Rows returned:** 6
+
+```javascript
+db.prospects.aggregate([
+  {
+    "$match": {
+      "pos_group": "EDGE",
+      "_id": {
+        "$ne": "david-bailey-2026"
+      },
+      "draft_year": {
+        "$lte": 2025
+      },
+      "measurements.weight_lb": {
+        "$exists": true
+      }
+    }
+  },
+  {
+    "$addFields": {
+      "gaps": [
+        {
+          "$cond": [
+            {
+              "$isNumber": "$measurements.height_in"
+            },
+            {
+              "$pow": [
+                {
+                  "$subtract": [
+                    {
+                      "$divide": [
+                        {
+                          "$subtract": [
+                            "$measurements.height_in",
+                            75.7784
+                          ]
+                        },
+                        1.4026
+                      ]
+                    },
+                    -0.1093
+                  ]
+                },
+                2
+              ]
+            },
+            null
+          ]
+        },
+        {
+          "$cond": [
+            {
+              "$isNumber": "$measurements.weight_lb"
+            },
+            {
+              "$pow": [
+                {
+                  "$subtract": [
+                    {
+                      "$divide": [
+                        {
+                          "$subtract": [
+                            "$measurements.weight_lb",
+                            262.8487
+                          ]
+                        },
+                        14.8498
+                      ]
+                    },
+                    -0.7979
+                  ]
+                },
+                2
+              ]
+            },
+            null
+          ]
+        },
+        {
+          "$cond": [
+            {
+              "$isNumber": "$measurements.arm_in"
+            },
+            {
+              "$pow": [
+                {
+                  "$subtract": [
+                    {
+                      "$divide": [
+                        {
+                          "$subtract": [
+                            "$measurements.arm_in",
+                            33.4091
+                          ]
+                        },
+                        0.9812
+                      ]
+                    },
+                    0.3475
+                  ]
+                },
+                2
+              ]
+            },
+            null
+          ]
+        },
+        {
+          "$cond": [
+            {
+              "$isNumber": "$athletic.forty"
+            },
+            {
+              "$pow": [
+                {
+                  "$subtract": [
+                    {
+                      "$divide": [
+                        {
+                          "$subtract": [
+                            "$athletic.forty",
+                            4.771
+                          ]
+                        },
+                        0.1568
+                      ]
+                    },
+                    -1.7281
+                  ]
+                },
+                2
+              ]
+            },
+            null
+          ]
+        },
+        {
+          "$cond": [
+            {
+              "$isNumber": "$athletic.vertical"
+            },
+            {
+              "$pow": [
+                {
+                  "$subtract": [
+                    {
+                      "$divide": [
+                        {
+                          "$subtract": [
+                            "$athletic.vertical",
+                            33.3824
+                          ]
+                        },
+                        3.2054
+                      ]
+                    },
+                    0.5046
+                  ]
+                },
+                2
+              ]
+            },
+            null
+          ]
+        },
+        {
+          "$cond": [
+            {
+              "$isNumber": "$athletic.broad_jump"
+            },
+            {
+              "$pow": [
+                {
+                  "$subtract": [
+                    {
+                      "$divide": [
+                        {
+                          "$subtract": [
+                            "$athletic.broad_jump",
+                            117.4
+                          ]
+                        },
+                        6.5311
+                      ]
+                    },
+                    1.7761
+                  ]
+                },
+                2
+              ]
+            },
+            null
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "$addFields": {
+      "shared": {
+        "$size": {
+          "$filter": {
+            "input": "$gaps",
+            "cond": {
+              "$ne": [
+                "$$this",
+                null
+              ]
+            }
+          }
+        }
+      },
+      "sum_sq": {
+        "$sum": "$gaps"
+      }
+    }
+  },
+  {
+    "$match": {
+      "shared": {
+        "$gte": 4
+      }
+    }
+  },
+  {
+    "$addFields": {
+      "distance": {
+        "$sqrt": {
+          "$divide": [
+            "$sum_sq",
+            "$shared"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "$sort": {
+      "distance": 1
+    }
+  },
+  {
+    "$limit": 6
+  },
+  {
+    "$project": {
+      "name": 1,
+      "school": 1,
+      "draft_year": 1,
+      "measurements": 1,
+      "athletic": 1,
+      "draft": 1,
+      "distance": {
+        "$round": [
+          "$distance",
+          3
+        ]
+      }
+    }
+  }
+])
+```
+
+| name | school | draft_year | measurements.height_in | measurements.weight_lb | athletic.forty | athletic.vertical | athletic.broad_jump | athletic.ras | draft.drafted | draft.round | draft.pick | distance | draft.team | measurements.arm_in | athletic.three_cone | athletic.bench |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Demeioun Robinson | Penn State | 2024 | 75.00 | 254.00 | 4.48 | 34.50 | 128.00 | 9.72 | True | 1 | 21 | 0.25 |  |  |  |  |
+| Abdul Carter | Penn State | 2025 | 75.00 | 252.00 | 4.50 |  | 127.00 |  | True | 1 | 3 | 0.27 | NYG |  |  |  |
+| Jared Verse | Florida State | 2024 | 76.00 | 254.00 | 4.58 | 35.00 | 127.00 | 9.60 | True | 1 | 19 | 0.30 |  | 33.50 |  |  |
+| Will Anderson Jr. | Alabama | 2023 | 76.00 | 253.00 | 4.60 |  |  |  | True | 1 | 3 | 0.36 |  | 33.88 |  |  |
+| Brian Burns | Florida State | 2019 | 77.00 | 249.00 | 4.53 | 36.00 | 129.00 | 9.90 | True | 1 | 16 | 0.43 |  | 33.88 | 7.01 |  |
+| Kayvon Thibodeaux | Oregon | 2022 | 76.00 | 254.00 | 4.58 |  |  | 9.63 | True | 1 | 5 | 0.44 |  | 33.12 |  | 27.00 |
+
+## 13. Predicted vs actual round, EDGE, 2024–2025
+**Type:** aggregation · **Collection:** `prospects` · **Rows returned:** 31
+
+```javascript
+db.prospects.aggregate([
+  {
+    "$match": {
+      "draft_year": {
+        "$gte": 2024,
+        "$lte": 2025
+      },
+      "prediction.predicted_round": {
+        "$exists": true
+      },
+      "draft.drafted": true,
+      "pos_group": "EDGE"
+    }
+  },
+  {
+    "$project": {
+      "_id": 1,
+      "name": 1,
+      "school": 1,
+      "pos_group": 1,
+      "draft_year": 1,
+      "predicted": "$prediction.predicted_round",
+      "actual": "$draft.round",
+      "pick": "$draft.pick"
+    }
+  },
+  {
+    "$sort": {
+      "pick": 1
+    }
+  }
+])
+```
+
+| name | school | pos_group | draft_year | predicted | actual | pick |
+|---|---|---|---|---|---|---|
+| Abdul Carter | Penn State | EDGE | 2025 | 1.12 | 1 | 3 |
+| Mykel Williams | Georgia | EDGE | 2025 | 4.48 | 1 | 11 |
+| Laiatu Latu | UCLA | EDGE | 2024 | 1.55 | 1 | 15 |
+| Shemar Stewart | Texas A&M | EDGE | 2025 | 2.35 | 1 | 17 |
+| Jared Verse | Florida State | EDGE | 2024 | 1.25 | 1 | 19 |
+| Demeioun Robinson | Penn State | EDGE | 2024 | 2.66 | 1 | 21 |
+| James Pearce Jr. | Tennessee | EDGE | 2025 | 1.67 | 1 | 26 |
+| Donovan Ezeiruaku | Boston College | EDGE | 2025 | 2.54 | 2 | 44 |
+| J.T. Tuimoloau | Ohio State | EDGE | 2025 | 3.33 | 2 | 45 |
+| Nic Scourton | Texas A&M | EDGE | 2025 | 3.18 | 2 | 51 |
+| Oluwafemi Oladejo | UCLA | EDGE | 2025 | 4.46 | 2 | 52 |
+| Marshawn Kneeland | Western Michigan | EDGE | 2024 | 4.47 | 2 | 56 |

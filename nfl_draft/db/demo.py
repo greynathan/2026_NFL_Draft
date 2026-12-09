@@ -8,6 +8,9 @@ from nfl_draft import paths
 from nfl_draft.db import queries as q
 
 MAX_ROWS = 12
+# David Bailey's combine numbers, as the player page passes them
+EXAMPLE = {"measurements.height_in": 75.625, "measurements.weight_lb": 251.0, "measurements.arm_in": 33.75,
+           "athletic.forty": 4.5, "athletic.vertical": 35.0, "athletic.broad_jump": 129.0}
 
 
 def shell(result):
@@ -26,6 +29,8 @@ def shell(result):
 
 
 def table(rows):
+    if isinstance(rows, dict):          # percentile_ranks: {field: {n, value, pct}}
+        rows = [{"field": k, **v} for k, v in rows.items()]
     rows = [q.flatten(r) for r in rows[:MAX_ROWS]]
     if not rows:
         return "_no rows_"
@@ -61,6 +66,10 @@ def main():
         q.player_profile("malik-nabers-2024"),
         q.model_accuracy((2024, 2025)),
         q.school_draft_capital((2015, 2025), 1, 10),
+        # Web UI queries: player page (David Bailey, EDGE, 2026) and Model Evaluation page
+        q.percentile_ranks("EDGE", EXAMPLE),
+        *q.athletic_comps("david-bailey-2026", "EDGE", EXAMPLE),
+        q.prediction_pairs("EDGE", (2024, 2025)),
     ]
     stats = q.db_stats()
     out = ["# Query demonstrations", "",
@@ -69,6 +78,10 @@ def main():
            *[f"| `{k}` | {v:,} |" for k, v in stats.items()],
            f"| **Total** | **{sum(stats.values()):,}** |", ""]
     for r in demos:
+        if r.number == 11:
+            out += ["---", "", "# Queries added for the web UI", "",
+                    "Numbers 11–12 run on the player page (example: David Bailey, EDGE, 2026);"
+                    " 13 runs on the Model Evaluation page.", ""]
         out += [f"## {r.number}. {r.title}", f"**Type:** {r.kind} · **Collection:** `{r.collection}`"
                 f" · **Rows returned:** {len(r.rows)}", "",
                 "```javascript", shell(r), "```", "",
