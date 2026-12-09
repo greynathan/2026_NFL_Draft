@@ -4,12 +4,12 @@
 
 ## Project pitch
 
-**Scouting the NFL Draft with MongoDB.** Draft evaluation data usually lives in scattered spreadsheets: combine results in one file, college stats in another, model projections somewhere else. I consolidated 16 draft classes into MongoDB: 5,779 prospects, 114,072 PFF college player-seasons and 3,473 draft picks. Each prospect is one document whose nested fields change by position. A Dash web app runs ten live queries, from range filters on 40-yard times to `$lookup` joins that grade my own round-prediction model against real draft results. Biggest lesson: a `$jsonSchema` validator is a data-quality tool. On the first load it caught 450 mislabeled draft records and a 2-pound wide receiver.
+**Scouting the NFL Draft with MongoDB.** Draft evaluation data usually lives in scattered spreadsheets: combine results in one file, college stats in another, model projections somewhere else. I consolidated 16 draft classes into MongoDB: 5,779 prospects, 114,072 PFF college player-seasons and 3,473 draft picks. Each prospect is one document whose nested fields change by position. A Dash web app serves a filterable big board and a page for every player: measurables with position percentiles, college production, PFF grades by season and athletic comps. Biggest lesson: a `$jsonSchema` validator is a data-quality tool. On the first load it caught 450 mislabeled draft records and a 2-pound wide receiver.
 
-![Player profile: one prospect document joined to his PFF season history](docs/img/profile.png)
-![Model check: $lookup join grading predicted vs actual draft rounds](docs/img/model.png)
+![Big Board: one draft class, filterable by position, player and school](docs/img/board.png)
+![Player page: measurables with position percentiles, production, PFF career and comps](docs/img/player.png)
 
-> **Sharing permission:** TODO: state whether you agree that this pitch may be shared with future DS 5760 students.
+> **Sharing permission:** I agree that this pitch and its screenshots may be shared with future DS 5760 students.
 
 ## Run it
 
@@ -113,25 +113,21 @@ All 10 queries are in `nfl_draft/db/queries.py`. Every UI panel can show the exa
 
 ## Extension: web UI
 
-A Dash and Plotly app (`nfl_draft/app/`) with six tabs. Every control triggers a live MongoDB query.
+A Dash and Plotly app (`nfl_draft/app/`) with two pages. Every page reads MongoDB live and has a collapsed **MongoDB query** panel showing the exact `find` or `aggregate` it ran.
 
-| Tab | Queries | What you can do |
+| Page | What you can do | MongoDB |
 |---|---|---|
-| Search | Q1 | Search by name, school, position or class; click a row to open the profile |
-| Measurables | Q2 | Range sliders for weight, 40 time and RAS |
-| Rankings | Q3, Q7, Q5 | Top RAS chart, the 2026 predicted-round board, an EDGE pass-rush filter |
-| Trends | Q4, Q6 | Average 40 and weight by class (up to 4 positions); prospect-count heatmap |
-| Player profile | Q8 | Measurables, prediction vs actual, PFF grade by season, season table |
-| Model check | Q9, Q10 | Error by position, predicted-vs-actual scatter, school rankings |
+| **Big Board** (`/`) | Pick a draft class (2010–2026), filter by position, search by player or school. Ranked by the model's board rank (2024–2026) or by actual pick (older classes), with overall and position rank, combine measurables, RAS, projected round and the actual pick. Click a name to open the player. | `find` on `prospects` with a compound `{draft_year, pos_group}` index and a regex `$or` on name/school |
+| **Player** (`/player/<id>`) | Measurables strip with a percentile tier for each (vs every prospect at the position, 2010–2026); projected round, draft result vs projection, RAS; athletic percentile chart; final-season production tiles; PFF grades by season and a season stat table; the six closest athletic comps from drafted classes. | `find` for the prospect; `$group` percentile ranks (measurables and production); `find` on `player_seasons` for grades; `$lookup` (Q8) for the season table; two aggregations for comps |
 
-Deep links for demos: `/#trend`, `/?player=malik-nabers-2024#profile`.
+On the player page, every visualization has its own query panel, and a **Show MongoDB queries** switch opens them all at once for presenting. The percentile tiers (one `$group` pass of below/equal counts) and the athletic comps (a `$group` for mean and SD, then z-score distance, `$sort` and `$limit`) are computed inside MongoDB. The top bar has a type-ahead player search across all 5,779 prospects. The other query types (range, ranking, aggregation, model-accuracy join) are demonstrated with code and output in [reports/query_demos.md](reports/query_demos.md).
 
 ## Repository layout (final project files)
 
 ```
 docker-compose.yml, Dockerfile, requirements-app.txt
 nfl_draft/db/        connection.py, normalize.py, load.py, queries.py, demo.py
-nfl_draft/app/       dashboard.py (Dash UI), assets/style.css
+nfl_draft/app/       dashboard.py (shell + routing), board.py, player.py, theme.py, assets/ (style.css, nfl-logo.svg)
 reports/query_demos.md   query demonstrations (code + output)
 docs/img/            screenshots
 ```
@@ -143,6 +139,8 @@ docs/img/            screenshots
 - **PFF:** college season summaries, 2014–2025 (pff.com). Licensed and not redistributed.
 - **MockDraftable:** arm length.
 - **Draft results:** 2024 public draft board; 2025 draft picks.
+
+This is a student project and is not affiliated with or endorsed by the National Football League. The NFL shield in the web UI (`nfl_draft/app/assets/nfl-logo.svg`, from its English Wikipedia file page) is a trademark of the NFL, used here only to identify the subject.
 
 ---
 

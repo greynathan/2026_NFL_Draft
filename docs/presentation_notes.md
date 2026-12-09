@@ -8,12 +8,13 @@
 - Why MongoDB: production stats differ completely by position (pass-rush win rate vs yards per route run), so they go in a nested `production` document, and fields that were never measured are simply absent. Cassandra would need a new table for every new filter combination, and it has no ad hoc aggregation or join.
 
 ## 2. Demo (6 min)
-1. **Search:** type "Nabers" and click the row. The profile opens: one prospect document joined via `$lookup` to his 3 PFF seasons (Q8). His grade climbs from 69.6 to 93.1.
-2. Open **View MongoDB query** to show the pipeline.
-3. **Measurables:** EDGE players at 240–275 lb, 4.40–4.65 s and RAS 8+ (Q2, range on nested fields).
-4. **Rankings:** top RAS by position (Q3), the 2026 board sorted by predicted round (Q7), and the EDGE pass-rush slider (Q5).
-5. **Trends:** average 40 and weight by class (Q4, `$group`/`$avg`) and the count heatmap (Q6).
-6. **Model check:** the `$lookup` from draft_results to prospects grades the model. EDGE is most accurate (MAE 1.11 rounds) and OT least (1.82). Then the school rankings (Q10).
+1. **Big Board, 2026 class.** It is ranked by my model's board rank. Click **EDGE**: the overall rank (#) stays fixed and Pos Rk renumbers. Open **MongoDB query** under the filters to show the `find` that ran (compound `{draft_year, pos_group}` index).
+2. **Search "Texas"** in the search box. One regex `$or` matches the name or the school.
+3. **Open David Bailey (EDGE2) and turn on "Show MongoDB queries"** (top right). Every chart now shows the query that built it. Measurables strip: every number carries a percentile tier against all 424 EDGE prospects since 2010. His 4.50 40 is 96th; his 251 lb is 22nd. Those tiers are computed in MongoDB: one `$group` pass counts how many EDGEs are below or equal to each of his numbers. Then point out projected round 1.0 and RAS 9.66.
+4. **College career:** a `$lookup` from his prospect document into `player_seasons` returns 4 PFF seasons (Stanford to Texas Tech), and his pass-rush grade climbs to 93.8. The grade chart is a plain `find` on player_seasons with a projection of just the grade fields; the season table is the `$lookup`.
+5. **Athletic comps:** scored entirely in MongoDB: a `$group` gets the mean and SD of each test, then an aggregation computes z-score distances, sorts and limits to 6. Demeioun Robinson, Abdul Carter, Jared Verse and Will Anderson Jr. were all first-rounders.
+6. **Switch the class to 2024** and open a drafted player. The draft-result box turns green, gray or red depending on whether he went earlier than, on, or later than the projection.
+7. Finish in `reports/query_demos.md` to show the other query types: range, aggregation, and the model-accuracy `$lookup` (EDGE MAE 1.11 rounds, OT 1.82).
 
 ## 3. Challenges and discoveries (2 min)
 - **Entity resolution:** PFF writes "NWESTERN" and "S JOSE ST". I reused my school normalizers and matched on name, season window and school, linking 3,606 of 4,135 prospects.
